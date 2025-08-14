@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PKKMB 2025 – Video Intro Interaktif</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;800&family=JetBrains+Mono:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg1: #090a0f;
+        --bg2: #14172a;
+        --acc: #7cf8ff;
+        --acc2: #a0ff6c;
+        --txt: #e8f0ff;
+        --soft: #b7c1d9;
+        --glass: rgba(255, 255, 255, 0.06);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        margin: 0;
+        font-family: Poppins, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu,
+          Cantarell, Noto Sans, sans-serif;
+        color: var(--txt);
+        background: radial-gradient(
+            1200px 800px at 20% 10%,
+            #172038 0%,
+            var(--bg1) 40%
+          ),
+          radial-gradient(1200px 800px at 80% 110%, #0d1528 0%, var(--bg2) 40%);
+      }
+      canvas#stars {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+      }
+      .vignette {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        box-shadow: inset 0 0 200px 80px #000000aa;
+        z-index: 1;
+      }
+
+      /* HUD */
+      .hud {
+        position: fixed;
+        inset-inline: 0;
+        bottom: 18px;
+        display: flex;
+        justify-content: center;
+        z-index: 3;
+      }
+      .bar {
+        width: min(760px, 90vw);
+        height: 6px;
+        background: #ffffff1a;
+        border-radius: 999px;
+        overflow: hidden;
+      }
+      .fill {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, var(--acc), var(--acc2));
+        box-shadow: 0 0 16px var(--acc2);
+      }
+
+      /* Controls */
+      .ctrl {
+        position: fixed;
+        right: 18px;
+        top: 18px;
+        display: flex;
+        gap: 10px;
+        z-index: 4;
+      }
+      .btn {
+        padding: 10px 14px;
+        border-radius: 14px;
+        background: var(--glass);
+        border: 1px solid #ffffff22;
+        color: var(--txt);
+        cursor: pointer;
+        backdrop-filter: blur(6px);
+        transition: 0.25s transform, 0.25s background;
+        font-weight: 600;
+      }
+      .btn:hover {
+        transform: translateY(-2px);
+        background: #ffffff14;
+      }
+
+      /* Scene container */
+      .stage {
+        position: relative;
+        width: 100vw;
+        min-height: 100vh;
+        z-index: 2;
+      }
+      .scene {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        opacity: 0;
+        transform: scale(0.98);
+        transition: opacity 0.8s ease, transform 0.8s ease;
+        padding: 8vh 6vw;
+        min-height: 100vh;
+        box-sizing: border-box;
+      }
+      .scene.active {
+        opacity: 1;
+        transform: scale(1);
+      }
+
+      /* Cards / glass */
+      .card {
+        max-width: min(980px, 92vw);
+        background: var(--glass);
+        border: 1px solid #ffffff22;
+        padding: 32px 28px;
+        border-radius: 28px;
+        backdrop-filter: blur(10px);
+        box-shadow: 0 30px 80px #00000060;
+      }
+      .headline {
+        font-size: clamp(32px, 6vw, 72px);
+        line-height: 1.05;
+        font-weight: 800;
+        letter-spacing: 0.5px;
+      }
+      .accent {
+        background: linear-gradient(90deg, var(--acc), var(--acc2));
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+      .sub {
+        margin-top: 10px;
+        font-size: clamp(14px, 2.2vw, 18px);
+        color: var(--soft);
+      }
+
+      .mono {
+        font-family: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+        font-weight: 700;
+      }
+
+      .pill {
+        display: inline-block;
+        padding: 6px 12px;
+        border-radius: 999px;
+        background: #ffffff12;
+        border: 1px solid #ffffff22;
+        font-size: 12px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+
+      /* List styles */
+      .list {
+        display: grid;
+        gap: 12px;
+        margin-top: 18px;
+      }
+      .li {
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+        background: #ffffff10;
+        border: 1px solid #ffffff1a;
+        padding: 12px 14px;
+        border-radius: 16px;
+        opacity: 0;
+        transform: translateY(10px);
+        transition: 0.5s;
+      }
+      .li.show {
+        opacity: 1;
+        transform: translateY(0);
+      }
+
+      /* Grid for agenda */
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 14px;
+        margin-top: 14px;
+      }
+      .chip {
+        padding: 10px 12px;
+        border-radius: 14px;
+        border: 1px solid #ffffff22;
+        background: #ffffff10;
+      }
+
+      /* Watermark */
+      .wm {
+        position: fixed;
+        left: 18px;
+        bottom: 18px;
+        z-index: 3;
+        font-size: 12px;
+        color: #c9d6ff88;
+      }
+
+      /* Enter zoom animation */
+      @keyframes pop {
+        from {
+          transform: scale(0.92);
+          opacity: 0;
+        }
+        to {
+          transform: scale(1);
+          opacity: 1;
+        }
+      }
+      .pop {
+        animation: pop 0.8s ease both;
+      }
+
+      /* Glitch title (non-glitch mode) */
+      .glitch {
+        position: relative;
+        display: inline-block;
+      }
+      .glitch::before,
+      .glitch::after {
+        content: "";
+        display: none;
+      }
+
+      /* Type cursor */
+      .cursor {
+        display: inline-block;
+        width: 10px;
+        margin-left: 4px;
+        background: currentColor;
+        animation: blink 1s steps(1) infinite;
+      }
+      @keyframes blink {
+        50% {
+          opacity: 0;
+        }
+      }
+
+      /* Helper tip */
+      .tip {
+        position: fixed;
+        left: 50%;
+        transform: translateX(-50%);
+        top: 16px;
+        z-index: 4;
+        font-size: 12px;
+        color: #d9e4ffaa;
+        background: #0b1026a0;
+        padding: 6px 10px;
+        border-radius: 10px;
+        border: 1px solid #ffffff22;
+      }
+
+       .mute-btn {
+      position: fixed; top: 18px; left: 18px;
+      background: rgba(255,255,255,0.2); color: white;
+      border: none; padding: 8px 12px;
+      border-radius: 8px; cursor: pointer;
+      backdrop-filter: blur(4px);
+    }
+
+       /* Responsive tweaks */
+      @media (max-width: 900px) {
+        .card {
+          padding: 18px 8px;
+          border-radius: 18px;
+        }
+        .headline {
+          font-size: clamp(22px, 7vw, 36px);
+        }
+        .sub {
+          font-size: clamp(12px, 3vw, 16px);
+        }
+        .ctrl, .wm, .hud, .tip {
+          font-size: 13px;
+        }
+      }
+      @media (max-width: 600px) {
+        .card {
+          padding: 10px 2vw;
+        }
+        .headline {
+          font-size: 22px;
+        }
+        .ctrl {
+          right: 8px; top: 8px;
+          gap: 6px;
+        }
+        .wm {
+          left: 8px; bottom: 8px;
+        }
+        .hud {
+          bottom: 8px;
+        }
+        .bar {
+          width: 98vw;
+        }
+      }
+
+      /* Force landscape overlay for mobile */
+      @media (max-width: 700px) and (orientation: portrait) {
+        body > .landscape-alert {
+          display: flex;
+        }
+        .stage, .ctrl, .hud, .wm, .tip {
+          filter: blur(2px) grayscale(0.7);
+          pointer-events: none;
+          user-select: none;
+        }
+      }
+      .landscape-alert {
+        display: none;
+        position: fixed;
+        z-index: 9999;
+        inset: 0;
+        background: #0b1026e0;
+        color: #fff;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        text-align: center;
+        font-size: 1.3em;
+        padding: 32px 18px;
+        font-family: Poppins, sans-serif;
+      }
+      .landscape-alert .icon {
+        font-size: 3em;
+        margin-bottom: 18px;
+      }
+
+      
+    </style>
+  </head>
+  <body>
+    <canvas id="stars"></canvas>
+    <div class="vignette" aria-hidden="true"></div>
+
+       <div class="landscape-alert">
+      <div class="icon">🔄</div>
+      <div>
+        Untuk pengalaman terbaik,<br>
+        <b>putar perangkat Anda ke mode landscape</b>.<br>
+        (Rotasikan HP ke samping)
+      </div>
+    </div>
+
+    
+    <div class="tip">
+      Tekan <b>Space</b> untuk next scene • <b>R</b> untuk replay •
+      <b>H</b> untuk sembunyikan UI
+    </div>
+
+    <div class="ctrl">
+      <button class="btn" id="btnPrev" title="Sebelumnya">⟵ Prev</button>
+      <button class="btn" id="btnNext" title="Berikutnya">Next ⟶</button>
+      <button class="mute-btn" id="btnMute">🔊</button>
+      <button class="btn" id="btnReplay" title="Ulangi">Replay ⟲</button>
+    </div>
+
+    <div class="stage" id="stage">
+      <!-- Scene 0: Opening -->
+      <section class="scene active" data-duration="4500">
+        <div class="card pop" style="text-align: center">
+          <div class="pill mono">PKKMB 2025</div>
+          <h1 class="headline" style="margin: 10px 0 8px">
+            <span class="glitch" data-text="Selamat Datang!"
+              ><span class="accent">Selamat</span> Datang!</span
+            >
+          </h1>
+          <div
+            class="sub"
+            id="type1"
+            data-text="Pengenalan Kehidupan Kampus bagi Mahasiswa Baru"
+          >
+            &nbsp;
+          </div>
+        </div>
+      </section>
+
+      <!-- Scene 1: Perkenalan diri -->
+      <section class="scene" data-duration="6000">
+        <div class="card pop">
+          <div class="pill">Perkenalan</div>
+          <h2 class="headline" style="margin-top: 8px">
+            Halo, saya <span class="accent" id="nama">Moreno Setiawan</span>
+          </h2>
+          <p class="sub">
+            Calon <span class="mono">Mahasiswa Baru Universitas Muhhamadiyah Metro</span> – Fakultas Ekonomi Bisnis
+            <span class="mono">...</span><br />Angkatan
+            <span class="mono">2025</span>
+          </p>
+          <div class="list" id="list-intro">
+            <div class="li">
+              🎯 Tujuan saya: tumbuh, berjejaring, dan berkontribusi
+            </div>
+            <div class="li">💡 Ketertarikan: teknologi, desain, komunitas</div>
+            <div class="li">🤝 Siap kolaborasi di organisasi & kepanitiaan</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Scene 2: Apa itu PKKMB -->
+      <section class="scene" data-duration="6500">
+        <div class="card pop">
+          <div class="pill">Apa itu PKKMB?</div>
+          <h2 class="headline">
+            PKKMB = <span class="accent">Orientasi Edukatif</span>, bukan
+            perploncoan
+          </h2>
+          <p class="sub">
+            Kegiatan pengenalan kampus: sistem kuliah, fasilitas, budaya, dan
+            etika akademik.
+          </p>
+          <div class="grid" id="grid-apa">
+            <div class="chip">🏛️ Kenal fakultas & prodi</div>
+            <div class="chip">🗂️ Administrasi & KRS</div>
+            <div class="chip">📚 Literasi & anti perundungan</div>
+            <div class="chip">👥 Organisasi & UKM</div>
+            <div class="chip">🧭 Etika & budaya kampus</div>
+            <div class="chip">🆘 Layanan kemahasiswaan</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Scene 3: Agenda -->
+      <section class="scene" data-duration="7000">
+        <div class="card pop">
+          <div class="pill">Agenda Singkat</div>
+          <h2 class="headline">Rangkaian <span class="accent">PKKMB</span></h2>
+          <div class="list" id="list-agenda">
+            <div class="li">Day 1 – Pembukaan & Sambutan Rektor</div>
+            <div class="li">Day 2 – Materi Akademik & Sistem Informasi</div>
+            <div class="li">Day 3 – Layanan, Beasiswa, & Kegiatan Kampus</div>
+            <div class="li">Day 4 – Tur Kampus & Pengenalan UKM</div>
+            <div class="li">Day 5 – Penutupan & Komitmen Anti-Bullying</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Scene 4: Penutup & kontak -->
+      <section class="scene" data-duration="6000">
+        <div class="card pop" style="text-align: center">
+          <div class="pill">See you on campus!</div>
+          <h2 class="headline">
+            Sampai jumpa di <span class="accent">PKKMB</span> 
+          </h2>
+          <p
+            class="sub"
+            id="type2"
+            data-text="Follow media kampus & siapkan dirimu. Jangan lupa istirahat & hidrasi!"
+          >
+            &nbsp;
+          </p>
+          <div class="grid" style="margin-top: 18px">
+            <div class="chip mono">IG: @kemahasiswaan_kampus</div>
+            <div class="chip mono">Web: pkkmb.kampus.ac.id</div>
+            <div class="chip mono">Email: halo@kampus.ac.id</div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="hud" aria-hidden="true">
+      <div class="bar"><div class="fill" id="progress"></div></div>
+    </div>
+    <div class="wm mono">
+      Microsite PKKMB 2025 • Tekan Space untuk melanjutkan
+    </div>
+
+    <script>
+      // ====== Particle background (bintang slow) ======
+      const cvs = document.getElementById("stars");
+      const ctx = cvs.getContext("2d");
+      let W, H, stars;
+      function resize() {
+        W = cvs.width = innerWidth;
+        H = cvs.height = innerHeight;
+        makeStars();
+      }
+      function makeStars() {
+        const count = Math.floor((W * H) / 18000); // density
+        stars = new Array(count).fill(0).map(() => ({
+          x: Math.random() * W,
+          y: Math.random() * H,
+          r: Math.random() * 1.6 + 0.2,
+          vx: (Math.random() - 0.5) * 0.08,
+          vy: (Math.random() - 0.5) * 0.08,
+          a: Math.random() * 0.6 + 0.2,
+        }));
+      }
+      function tick() {
+        ctx.clearRect(0, 0, W, H);
+        for (const s of stars) {
+          s.x += s.vx;
+          s.y += s.vy;
+          if (s.x < 0 || s.x > W) s.vx *= -1;
+          if (s.y < 0 || s.y > H) s.vy *= -1;
+          ctx.globalAlpha = s.a;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fillStyle = "#cfe8ff";
+          ctx.fill();
+        }
+        requestAnimationFrame(tick);
+      }
+      addEventListener("resize", resize);
+      resize();
+      tick();
+
+      // ====== Scene Controller ======
+      const scenes = [...document.querySelectorAll(".scene")];
+      const progress = document.getElementById("progress");
+      let i = 0;
+      let timer = null;
+      let startTs = 0;
+      let dur = +scenes[0].dataset.duration;
+
+      function showScene(idx) {
+        scenes.forEach((s, n) => s.classList.toggle("active", n === idx));
+        i = idx;
+        dur = +scenes[i].dataset.duration;
+        startTs = performance.now();
+        progress.style.width = "0%";
+        animateIn(i);
+        if (timer) cancelAnimationFrame(timer);
+        loop();
+      }
+
+      function loop() {
+        const now = performance.now();
+        const t = Math.min(1, (now - startTs) / dur);
+        progress.style.width = (t * 100).toFixed(2) + "%";
+        if (t >= 1) {
+          next();
+          return;
+        }
+        timer = requestAnimationFrame(loop);
+      }
+
+      function next() {
+        showScene((i + 1) % scenes.length);
+      }
+      function prev() {
+        showScene((i - 1 + scenes.length) % scenes.length);
+      }
+      function replay() {
+        showScene(0);
+      }
+
+      // ====== Typewriter ======
+      function typeWriter(el) {
+        const text = el.dataset.text || el.textContent.trim();
+        el.textContent = "";
+        const cursor = document.createElement("span");
+        cursor.className = "cursor";
+        el.appendChild(cursor);
+        let n = 0;
+        const speed = 28; // ms/char
+        const tick = () => {
+          if (n < text.length) {
+            el.insertBefore(document.createTextNode(text[n++]), cursor);
+            setTimeout(tick, speed);
+          } else {
+            cursor.remove();
+          }
+        };
+        tick();
+      }
+
+      // ====== Stagger helpers ======
+      function stagger(selector, delay = 120) {
+        const items = document.querySelectorAll(selector);
+        items.forEach((el, idx) =>
+          setTimeout(() => el.classList.add("show"), idx * delay)
+        );
+      }
+
+      // ====== Animate per scene ======
+      function animateIn(idx) {
+        const s = scenes[idx];
+        if (idx === 0) {
+          typeWriter(document.getElementById("type1"));
+        }
+        if (idx === 1) {
+          stagger("#list-intro .li");
+        }
+        if (idx === 2) {
+          /* chips already visible for simplicity */
+        }
+        if (idx === 3) {
+          stagger("#list-agenda .li", 160);
+        }
+        if (idx === 4) {
+          typeWriter(document.getElementById("type2"));
+        }
+      }
+
+      // Buttons & keys
+      document.getElementById("btnNext").onclick = next;
+      document.getElementById("btnPrev").onclick = prev;
+      document.getElementById("btnReplay").onclick = replay;
+      window.addEventListener("keydown", (e) => {
+        if (e.code === "Space") {
+          e.preventDefault();
+          next();
+        }
+        if (e.key === "r" || e.key === "R") {
+          replay();
+        }
+        if (e.key === "ArrowLeft") {
+          prev();
+        }
+        if (e.key === "h" || e.key === "H") {
+          document.querySelector(".ctrl").classList.toggle("hidden");
+          document.querySelector(".hud").classList.toggle("hidden");
+          document.querySelector(".tip").classList.toggle("hidden");
+        }
+      });
+
+      // Auto start
+      animateIn(0);
+      loop();
+
+       const audioBg = new Audio('sounds/bg-music.mp3');
+    audioBg.loop = true;
+    const audioWhoosh = new Audio('sounds/whoosh.mp3');
+
+    const btnMute = document.getElementById('btnMute');
+    let muted = false;
+    btnMute.onclick = () => {
+      muted = !muted;
+      audioBg.muted = muted;
+      btnMute.textContent = muted ? '🔇' : '🔊';
+    };
+
+    // Scene controller (dari kode sebelumnya) ...
+    function next(){
+      audioWhoosh.currentTime = 0;
+      audioWhoosh.play().catch(() => {});
+      showScene((i+1) % scenes.length);
+    }
+
+    // Setelah user klik (browser wajib interaksi):
+    document.body.addEventListener('click', function initAudio(){
+      audioBg.play().catch(() => {});
+      document.body.removeEventListener('click', initAudio);
+    });
+
+      // ====== Kustomisasi cepat untuk screen record ======
+      // Ganti nama kamu di bawah ini
+      document.getElementById("nama").textContent = "Moreno Setiawan"; // ubah sesuai kebutuhan
+    </script>
+  </body>
+</html>
